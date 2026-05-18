@@ -1,0 +1,9 @@
+import { render, screen } from '@testing-library/react';
+import { App } from './App';
+
+test('renders the game cover title and start button', () => {
+  render(<App />);
+
+  expect(screen.getByRole('heading', { name: '教育委员会' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '开始新人生' })).toBeInTheDocument();
+});
