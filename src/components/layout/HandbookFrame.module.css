@@ -1,0 +1,29 @@
+.frame {
+  min-height: 100dvh;
+  padding: 20px 16px 32px;
+  background: linear-gradient(180deg, #f6ecd7 0%, #e8d4ac 100%);
+  color: #41281c;
+}
+
+.header {
+  margin-bottom: 20px;
+}
+
+.badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 10px;
+  border: 1px solid #8a3025;
+  border-radius: 999px;
+  color: #8a3025;
+}
+
+.heading {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.body {
+  display: grid;
+  gap: 16px;
+}
