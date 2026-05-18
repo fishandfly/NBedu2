@@ -16,7 +16,10 @@ export function useGameController() {
 
   const scene =
     gameDefinition.scenes[state.currentSceneId] ?? gameDefinition.scenes[gameDefinition.initialSceneId];
-  const currentQuestion = getCurrentQuestion(state, gameDefinition);
+  const currentQuestion =
+    scene.type === 'quiz' && scene.id === state.currentSceneId
+      ? getCurrentQuestion(state, gameDefinition)
+      : null;
 
   const update = (nextState: typeof state) => {
     setState(nextState);
