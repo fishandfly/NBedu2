@@ -45,16 +45,43 @@ export function startNewGame(definition: GameDefinition): GameState {
     throw new Error(`Initial scene "${definition.initialSceneId}" must be a cover scene.`);
   }
 
+  const startScene = getScene(definition, coverScene.startSceneId);
+  const stageHistory =
+    'stage' in startScene && startScene.stage !== 'ending' ? [startScene.stage] : [];
+
   return {
     ...createInitialGameState(definition),
     currentSceneId: coverScene.startSceneId,
     status: 'playing',
-    stageHistory: ['primary']
+    stageHistory
   };
 }
 
 function getScene(definition: GameDefinition, sceneId: string): Scene {
-  return definition.scenes[sceneId];
+  const scene = definition.scenes[sceneId];
+  if (!scene) {
+    throw new Error(`Scene "${sceneId}" does not exist in game definition.`);
+  }
+
+  return scene;
+}
+
+function getQuizScene(definition: GameDefinition, sceneId: string): QuizScene {
+  const scene = getScene(definition, sceneId);
+  if (scene.type !== 'quiz') {
+    throw new Error(`Scene "${sceneId}" must be a quiz scene.`);
+  }
+
+  return scene;
+}
+
+function getChoiceScene(definition: GameDefinition, sceneId: string): ChoiceScene {
+  const scene = getScene(definition, sceneId);
+  if (scene.type !== 'choice') {
+    throw new Error(`Scene "${sceneId}" must be a choice scene.`);
+  }
+
+  return scene;
 }
 
 export function continueScene(state: GameState, definition: GameDefinition): GameState {
@@ -68,7 +95,7 @@ export function continueScene(state: GameState, definition: GameDefinition): Gam
     const result = state.quizResults[scene.sourceQuizSceneId] ?? { correct: 0, total: 0 };
     const nextSceneId =
       result.correct >= scene.passThreshold ? scene.successNextSceneId : scene.failureNextSceneId;
-    const nextScene = definition.scenes[nextSceneId];
+    const nextScene = getScene(definition, nextSceneId);
     const nextStageHistory =
       'stage' in nextScene && nextScene.stage !== 'ending'
         ? [...state.stageHistory, nextScene.stage]
@@ -93,8 +120,9 @@ export function submitQuizAnswer(
   definition: GameDefinition,
   answerIndex: number | null
 ): GameState {
-  const scene = getScene(definition, state.currentSceneId) as QuizScene;
-  const progress = state.currentQuiz ?? { sceneId: scene.id, index: 0 };
+  const scene = getQuizScene(definition, state.currentSceneId);
+  const progress =
+    state.currentQuiz?.sceneId === scene.id ? state.currentQuiz : { sceneId: scene.id, index: 0 };
   const questionId = scene.questionIds[progress.index];
   const question = definition.questions[questionId];
   const previous = state.quizResults[scene.id] ?? { correct: 0, total: 0 };
@@ -129,7 +157,7 @@ export function applyChoice(
   definition: GameDefinition,
   optionId: string
 ): GameState {
-  const scene = getScene(definition, state.currentSceneId) as ChoiceScene;
+  const scene = getChoiceScene(definition, state.currentSceneId);
   const option = scene.options.find((entry) => entry.id === optionId);
 
   if (!option) {
