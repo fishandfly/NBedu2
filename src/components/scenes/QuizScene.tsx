@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useCountdown } from '../../hooks/useCountdown';
 import { HandbookFrame } from '../layout/HandbookFrame';
 
@@ -26,6 +26,11 @@ export function QuizScene({
   onAnswer
 }: QuizSceneProps) {
   const [submitted, setSubmitted] = useState(false);
+  const questionKey = `${questionNumber}-${question}`;
+
+  useEffect(() => {
+    setSubmitted(false);
+  }, [questionKey]);
 
   const handleExpire = useCallback(() => {
     setSubmitted((current) => {
@@ -38,7 +43,7 @@ export function QuizScene({
     });
   }, [onAnswer]);
 
-  const remaining = useCountdown(timeLimitSeconds, handleExpire);
+  const remaining = useCountdown(timeLimitSeconds, questionKey, handleExpire);
 
   const handleAnswer = (answerIndex: number) => {
     if (submitted) {

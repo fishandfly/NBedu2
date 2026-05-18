@@ -1,7 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-export function useCountdown(seconds: number, onExpire: () => void) {
+export function useCountdown(seconds: number, resetKey: string | number, onExpire: () => void) {
   const [remaining, setRemaining] = useState(seconds);
+  const onExpireRef = useRef(onExpire);
+
+  useEffect(() => {
+    onExpireRef.current = onExpire;
+  }, [onExpire]);
 
   useEffect(() => {
     setRemaining(seconds);
@@ -10,7 +15,7 @@ export function useCountdown(seconds: number, onExpire: () => void) {
       setRemaining((current) => {
         if (current <= 1) {
           window.clearInterval(timer);
-          onExpire();
+          onExpireRef.current();
           return 0;
         }
 
@@ -19,7 +24,7 @@ export function useCountdown(seconds: number, onExpire: () => void) {
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [seconds, onExpire]);
+  }, [seconds, resetKey]);
 
   return remaining;
 }
