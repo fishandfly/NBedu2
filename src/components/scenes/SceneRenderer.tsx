@@ -1,10 +1,11 @@
 import type { GameDefinition, Scene } from '../../domain/types';
-import { getResultForScene, type GameState } from '../../lib/gameEngine';
+import { getCurrentQuestion, getResultForScene, type GameState } from '../../lib/gameEngine';
 import { ChoiceScene as ChoiceSceneView } from './ChoiceScene';
 import { CoverScene } from './CoverScene';
 import { EndingScene } from './EndingScene';
 import { EventScene } from './EventScene';
 import { IntroScene } from './IntroScene';
+import { QuizScene } from './QuizScene';
 import { ResultScene } from './ResultScene';
 
 interface SceneRendererProps {
@@ -32,6 +33,7 @@ export function SceneRenderer({
   definition,
   onStart,
   onContinue,
+  onAnswer,
   onChoice,
   canContinue
 }: SceneRendererProps) {
@@ -67,6 +69,30 @@ export function SceneRenderer({
         body={scene.body}
         ctaLabel={scene.ctaLabel}
         onContinue={onContinue}
+      />
+    );
+  }
+
+  if (scene.type === 'quiz') {
+    const question = getCurrentQuestion(state, definition);
+    const questionNumber =
+      state.currentQuiz?.sceneId === scene.id ? state.currentQuiz.index + 1 : 1;
+
+    if (!question) {
+      return null;
+    }
+
+    return (
+      <QuizScene
+        stageLabel={getStageLabel(definition, scene)}
+        heading={scene.heading}
+        subheading={scene.subheading}
+        questionNumber={questionNumber}
+        totalQuestions={scene.questionIds.length}
+        timeLimitSeconds={scene.timeLimitSeconds}
+        question={question.question}
+        options={question.options}
+        onAnswer={onAnswer}
       />
     );
   }
