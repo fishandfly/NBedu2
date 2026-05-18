@@ -45,3 +45,10 @@ test('falls back to the cover scene when the saved scene id is invalid', () => {
   expect(screen.getByRole('heading', { name: '教育委员会' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '继续上次进度' })).toBeInTheDocument();
 });
+
+test('renders the app as a mobile game application shell', () => {
+  render(<App />);
+
+  expect(screen.getByRole('application', { name: '民国教育委员会游戏' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '教育委员会' })).toBeInTheDocument();
+});

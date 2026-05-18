@@ -44,6 +44,8 @@ export function QuizScene({
   }, [onAnswer]);
 
   const remaining = useCountdown(timeLimitSeconds, questionKey, handleExpire);
+  const remainingPercent = Math.max(0, (remaining / timeLimitSeconds) * 100);
+  const optionLabels = ['甲', '乙', '丙', '丁'];
 
   const handleAnswer = (answerIndex: number) => {
     if (submitted) {
@@ -56,22 +58,38 @@ export function QuizScene({
 
   return (
     <HandbookFrame stageLabel={stageLabel} heading={heading}>
-      <p>{subheading}</p>
-      <p>
-        第 {questionNumber} / {totalQuestions} 题
-      </p>
-      <p>剩余 {remaining} 秒</p>
-      <p>{question}</p>
-      {options.map((option, index) => (
-        <button
-          key={`${index}-${option}`}
-          type="button"
-          onClick={() => handleAnswer(index)}
-          disabled={submitted}
-        >
-          {option}
-        </button>
-      ))}
+      <div className="quiz-hud" aria-label="答题状态">
+        <p>{subheading}</p>
+        <div className="quiz-hud__row">
+          <span className="quiz-hud__count">
+            第 {questionNumber} / {totalQuestions} 题
+          </span>
+          <span className="quiz-hud__timer" aria-live="polite">
+            剩余 {remaining} 秒
+          </span>
+        </div>
+        <div className="quiz-hud__meter" aria-hidden="true">
+          <div className="quiz-hud__fill" style={{ width: `${remainingPercent}%` }} />
+        </div>
+      </div>
+      <p className="quiz-question">{question}</p>
+      <div className="quiz-options">
+        {options.map((option, index) => (
+          <button
+            key={`${index}-${option}`}
+            type="button"
+            onClick={() => handleAnswer(index)}
+            disabled={submitted}
+            className="quiz-option"
+            aria-label={option}
+          >
+            <span className="quiz-option__index" aria-hidden="true">
+              {optionLabels[index] ?? index + 1}
+            </span>
+            <span>{option}</span>
+          </button>
+        ))}
+      </div>
     </HandbookFrame>
   );
 }
