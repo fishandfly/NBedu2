@@ -40,9 +40,14 @@ export function createInitialGameState(definition: GameDefinition): GameState {
 }
 
 export function startNewGame(definition: GameDefinition): GameState {
+  const coverScene = definition.scenes[definition.initialSceneId];
+  if (coverScene.type !== 'cover') {
+    throw new Error(`Initial scene "${definition.initialSceneId}" must be a cover scene.`);
+  }
+
   return {
     ...createInitialGameState(definition),
-    currentSceneId: definition.scenes.cover.startSceneId,
+    currentSceneId: coverScene.startSceneId,
     status: 'playing',
     stageHistory: ['primary']
   };
