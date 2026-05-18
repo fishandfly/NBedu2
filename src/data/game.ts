@@ -7,7 +7,7 @@ export const gameDefinition: GameDefinition = {
   stages: {
     primary: { id: 'primary', label: '国小', entrySceneId: 'primary-intro' },
     junior: { id: 'junior', label: '国中', entrySceneId: 'junior-intro' },
-    senior: { id: 'senior', label: '高中', entrySceneId: 'senior-intro' },
+    senior: { id: 'senior', label: '高中', entrySceneId: 'senior-choice' },
     college: { id: 'college', label: '大学', entrySceneId: 'college-intro' },
     work: { id: 'work', label: '工作', entrySceneId: 'work-intro' },
     ending: { id: 'ending', label: '结局', entrySceneId: 'ending-final' }

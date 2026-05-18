@@ -12,6 +12,7 @@ test('defines the full stage order from primary school to ending', () => {
   ]);
   expect(gameDefinition.initialSceneId).toBe('cover');
   expect(gameDefinition.stages.primary.entrySceneId).toBe('primary-intro');
+  expect(gameDefinition.stages.senior.entrySceneId).toBe('senior-choice');
   expect(gameDefinition.scenes['ending-final'].type).toBe('ending');
 });
 
