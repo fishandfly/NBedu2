@@ -12,6 +12,77 @@ export function ArcadeChoiceIcon({ variant, className }: ArcadeChoiceIconProps) 
     focusable: false
   } as const;
 
+  if (variant === 'language') {
+    return (
+      <svg viewBox="0 0 64 64" {...common}>
+        <rect x="10" y="10" width="36" height="42" rx="5" fill="#fff4c3" stroke="#6a3812" strokeWidth="4" />
+        <path d="M18 22h20M18 30h18M18 38h14" stroke="#8c5d1f" strokeWidth="4" strokeLinecap="round" />
+        <path
+          d="M44 20c6 0 10 4 10 9s-3 8-9 8h-4V20h3z"
+          fill="#d6383f"
+          stroke="#7a1526"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <circle cx="47" cy="29" r="4" fill="#ffe37b" stroke="#7a1526" strokeWidth="3" />
+        <path
+          d="M42 42 54 50"
+          stroke="#3d2712"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  if (variant === 'ethics') {
+    return (
+      <svg viewBox="0 0 64 64" {...common}>
+        <path
+          d="M32 10 50 16v14c0 12-7 20-18 24C21 50 14 42 14 30V16l18-6z"
+          fill="#9be19e"
+          stroke="#1c5a2f"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <path d="M32 22v18" stroke="#1c5a2f" strokeWidth="4" strokeLinecap="round" />
+        <path d="M23 24h18" stroke="#1c5a2f" strokeWidth="4" strokeLinecap="round" />
+        <path d="M20 30h10l-5 8zM34 30h10l-5 8z" fill="#fff7d0" stroke="#1c5a2f" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M24 42h16" stroke="#fff7d0" strokeWidth="4" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (variant === 'english') {
+    return (
+      <svg viewBox="0 0 64 64" {...common}>
+        <rect x="8" y="12" width="48" height="40" rx="6" fill="#2d5fba" stroke="#153469" strokeWidth="4" />
+        <path d="M14 20h36M14 44h36M20 14v36M44 14v36" stroke="#fff4d0" strokeWidth="4" opacity="0.9" />
+        <path d="M18 18h12v12H18zM34 18h12v12H34zM18 34h12v12H18zM34 34h12v12H34z" fill="#4f8ef2" opacity="0.42" />
+        <path d="M18 48c0-8 7-14 15-14s13 5 13 12c0 3-2 4-4 4H18v-2z" fill="#f6b73e" stroke="#7b4313" strokeWidth="3" />
+        <path d="M24 23h5l3 7 3-7h5" fill="none" stroke="#cf2438" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+
+  if (variant === 'history') {
+    return (
+      <svg viewBox="0 0 64 64" {...common}>
+        <path
+          d="M16 16h30c4 0 6 3 6 7v18c0 4-2 7-6 7H16c3-3 3-5 3-8V24c0-3 0-5-3-8z"
+          fill="#f0cf90"
+          stroke="#6a4214"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <path d="M24 24h16M24 32h12M24 40h14" stroke="#7c5621" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="47" cy="18" r="8" fill="#f7edd2" stroke="#6a4214" strokeWidth="4" />
+        <path d="M47 18V14M47 18l3 3" stroke="#a62734" strokeWidth="4" strokeLinecap="round" />
+        <path d="M14 18v28M50 18v28" stroke="#a86f1b" strokeWidth="4" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
   if (variant === 'science' || variant === 'flask') {
     return (
       <svg viewBox="0 0 64 64" {...common}>

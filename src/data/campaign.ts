@@ -113,13 +113,24 @@ function createRound(
   levelIndex: number,
   round: number
 ): RouteRound {
-  const subjectA = subjects[(round + levelIndex) % subjects.length];
-  const subjectB = subjects[(round + levelIndex + 1) % subjects.length];
+  const [subjectUpper, subjectLower, subjectJunction] = pickRoundSubjects(levelId, levelIndex, round);
   const isJunction = round % 5 === 0 && round !== 30;
   const isBoss = round === 30;
-  const upper = createNode(levelId, levelLabel, round, 'upper', isBoss ? 'boss' : isJunction ? 'challenge' : pickNodeKind(round), subjectA);
-  const lower = isJunction || isBoss ? undefined : createNode(levelId, levelLabel, round, 'lower', pickNodeKind(round + 1), subjectB);
-  const junction = isJunction ? createNode(levelId, levelLabel, round, 'junction', 'study', subjectA) : undefined;
+  const upper = createNode(
+    levelId,
+    levelLabel,
+    round,
+    'upper',
+    isBoss ? 'boss' : isJunction ? 'challenge' : pickNodeKind(round),
+    subjectUpper
+  );
+  const lower =
+    isJunction || isBoss
+      ? undefined
+      : createNode(levelId, levelLabel, round, 'lower', pickNodeKind(round + 1), subjectLower);
+  const junction = isJunction
+    ? createNode(levelId, levelLabel, round, 'junction', 'study', subjectJunction)
+    : undefined;
 
   return {
     index: round,
@@ -175,6 +186,16 @@ function pickNodeKind(seed: number): 'challenge' | 'study' {
   return seed % 6 === 0 ? 'study' : 'challenge';
 }
 
+function pickRoundSubjects(levelId: LevelId, levelIndex: number, round: number): [Subject, Subject, Subject] {
+  const shuffled = shuffleDeterministic(subjects, `${levelId}-${levelIndex}-${round}`);
+
+  return [
+    shuffled[0] ?? '综合',
+    shuffled[1] ?? shuffled[0] ?? '综合',
+    shuffled[2] ?? shuffled[0] ?? '综合'
+  ];
+}
+
 function createLessonBody(subject: Subject) {
   switch (subject) {
     case '语文':
@@ -220,7 +241,7 @@ export function buildQuestionsForNode(node: RouteNode, optionCount: number): Que
   });
 }
 
-function shuffleDeterministic(values: string[], seed: string) {
+function shuffleDeterministic<T>(values: T[], seed: string) {
   const result = [...values];
   let hash = 0;
 

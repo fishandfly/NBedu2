@@ -214,6 +214,7 @@ button:disabled {
 }
 
 .campaign-stage,
+.promotion-stage,
 .lesson-card,
 .campaign-card,
 .campaign-branch {
@@ -235,6 +236,135 @@ button:disabled {
   width: 100%;
   height: 100%;
   opacity: 0.35;
+}
+
+.promotion-stage__backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.32;
+}
+
+.promotion-stage {
+  display: grid;
+  gap: 14px;
+}
+
+.promotion-stage__marquee {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 3px solid #8a1f31;
+  color: #fff5b8;
+  background: linear-gradient(180deg, #c6323f 0%, #7b1624 100%);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.promotion-stage__figures {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 98px 1fr;
+  align-items: end;
+  gap: 10px;
+  min-height: 176px;
+}
+
+.promotion-stage__teacher,
+.promotion-stage__student {
+  width: 100%;
+  max-width: 112px;
+}
+
+.promotion-stage__student {
+  justify-self: start;
+}
+
+.promotion-stage__speech {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 4px solid #9b6516;
+  background: rgba(17, 17, 18, 0.84);
+}
+
+.promotion-stage__speech p {
+  color: #f8edd0 !important;
+  font-size: 0.84rem;
+}
+
+.promotion-ladder {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+}
+
+.promotion-ladder__step {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 3px solid rgba(121, 70, 12, 0.28);
+  background: rgba(255, 244, 208, 0.64);
+  color: #653518;
+}
+
+.promotion-ladder__step--button {
+  min-height: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+  letter-spacing: 0;
+  text-align: left;
+}
+
+.promotion-ladder__step--button:hover {
+  filter: none;
+}
+
+.promotion-ladder__step--button:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.promotion-ladder__step strong {
+  font-size: 0.98rem;
+  letter-spacing: 0.06em;
+}
+
+.promotion-ladder__step span:last-child {
+  font-size: 0.76rem;
+  color: #7a4a1c;
+}
+
+.promotion-ladder__step--passed {
+  border-color: #6c2c79;
+  background: rgba(246, 220, 255, 0.7);
+}
+
+.promotion-ladder__step--active {
+  border-color: #a31f33;
+  background: linear-gradient(180deg, rgba(255, 245, 167, 0.94) 0%, rgba(255, 224, 124, 0.96) 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.42);
+}
+
+.promotion-ladder__medal {
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #fff8d7;
+  background: linear-gradient(180deg, #1f376f 0%, #173163 100%);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
 .campaign-stage__hud {
@@ -401,13 +531,42 @@ button:disabled {
 }
 
 .campaign-route__icon {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #fff5bf 0%, #ffd66b 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.36),
+    0 2px 0 rgba(88, 45, 7, 0.36);
+}
+
+.campaign-route__icon--language {
+  background: linear-gradient(180deg, #ffe0a9 0%, #f5a349 100%);
+}
+
+.campaign-route__icon--ethics {
+  background: linear-gradient(180deg, #d4ffd1 0%, #75d872 100%);
+}
+
+.campaign-route__icon--english {
+  background: linear-gradient(180deg, #d8edff 0%, #6aaaff 100%);
+}
+
+.campaign-route__icon--history {
+  background: linear-gradient(180deg, #f6ddbc 0%, #c9964b 100%);
+}
+
+.campaign-route__icon--general {
+  background: linear-gradient(180deg, #ffeeb8 0%, #efc257 100%);
 }
 
 .campaign-route__icon svg {
   width: 100%;
   height: 100%;
+  filter: drop-shadow(0 1px 0 rgba(39, 18, 2, 0.3));
 }
 
 .campaign-route__student {

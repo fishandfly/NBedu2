@@ -340,7 +340,7 @@ export const studentBarragePool: StudentBarrageEntry[] = RESULT_DIALOGUE_SUBJECT
             outcome,
             emotion: emotion.emotion,
             tone: emotion.tone,
-            text: `${speaker.label}：${speaker.lead[outcome]}${observation}，${punchline}`
+            text: `${speaker.label}：${observation}，${punchline}`
           }))
         )
       )

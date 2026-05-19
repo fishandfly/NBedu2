@@ -15,6 +15,7 @@ export type NodeKind = 'challenge' | 'study' | 'boss';
 
 export type CampaignScreen =
   | 'cover'
+  | 'promotion'
   | 'route'
   | 'branch'
   | 'nodeIntro'

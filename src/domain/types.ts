@@ -10,6 +10,10 @@ export type ChoiceOptionIcon =
   | 'heart'
   | 'job'
   | 'letter'
+  | 'language'
+  | 'ethics'
+  | 'english'
+  | 'history'
   | 'arts'
   | 'science'
   | 'upgrade';

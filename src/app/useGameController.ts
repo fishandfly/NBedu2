@@ -11,11 +11,13 @@ import {
   startNewGame,
   submitQuizAnswer
 } from '../lib/gameEngine';
+import { useArcadeAudio } from '../hooks/useArcadeAudio';
 import { clearGameState, loadGameState, saveGameState } from '../lib/storage';
 
 export function useGameController() {
   const [state, setState] = useState(() => createInitialGameState());
   const [canContinue, setCanContinue] = useState(() => loadGameState() !== null);
+  const audio = useArcadeAudio();
 
   const level = getCurrentLevel(campaignDefinition, state);
   const currentQuestion = getCurrentQuestion(state);
@@ -40,6 +42,7 @@ export function useGameController() {
     levelRecord,
     currentQuestion,
     canContinue,
+    audio,
     start: () => update(startNewGame(campaignDefinition)),
     resume: () => {
       const saved = loadGameState();

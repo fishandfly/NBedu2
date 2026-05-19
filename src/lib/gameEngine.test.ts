@@ -11,16 +11,17 @@ import {
   submitQuizAnswer
 } from './gameEngine';
 
-test('starts a new game at the primary route screen', () => {
+test('starts a new game at the primary promotion screen', () => {
   const state = startNewGame(campaignDefinition);
 
-  expect(state.screen).toBe('route');
+  expect(state.screen).toBe('promotion');
   expect(state.status).toBe('playing');
   expect(state.currentLevelIndex).toBe(0);
 });
 
 test('rolling dice can land on a branch and choose a lane', () => {
-  const started = startNewGame(campaignDefinition);
+  let started = startNewGame(campaignDefinition);
+  started = continueScene(started, campaignDefinition);
   const rolled = rollDice(started, campaignDefinition, 1);
 
   expect(['branch', 'nodeIntro']).toContain(rolled.screen);
@@ -33,7 +34,8 @@ test('rolling dice can land on a branch and choose a lane', () => {
 });
 
 test('branch choice opens the selected node directly after rolling', () => {
-  const started = startNewGame(campaignDefinition);
+  let started = startNewGame(campaignDefinition);
+  started = continueScene(started, campaignDefinition);
   const rolled = rollDice(started, campaignDefinition, 5);
 
   expect(rolled.screen).toBe('branch');
@@ -44,7 +46,8 @@ test('branch choice opens the selected node directly after rolling', () => {
 });
 
 test('study node goes from intro to study to quiz', () => {
-  const started = startNewGame(campaignDefinition);
+  let started = startNewGame(campaignDefinition);
+  started = continueScene(started, campaignDefinition);
   const branchState = {
     ...started,
     screen: 'branch' as const,
@@ -62,6 +65,7 @@ test('study node goes from intro to study to quiz', () => {
 
 test('submitting a whole node quiz records node result and returns to node result screen', () => {
   let state = startNewGame(campaignDefinition);
+  state = continueScene(state, campaignDefinition);
   state = rollDice(state, campaignDefinition, 1);
   if (state.screen === 'branch') {
     state = chooseLane(state, 'upper', campaignDefinition);
@@ -82,6 +86,14 @@ test('submitting a whole node quiz records node result and returns to node resul
   expect(
     state.levelRecords[state.currentRun!.levelId]?.nodeResults[state.currentRun!.nodeId]?.excellent
   ).toBe(true);
+});
+
+test('promotion screen continues into route screen', () => {
+  const started = startNewGame(campaignDefinition);
+  const route = continueScene(started, campaignDefinition);
+
+  expect(started.screen).toBe('promotion');
+  expect(route.screen).toBe('route');
 });
 
 test('createInitialGameState returns an idle cover state', () => {

@@ -34,7 +34,7 @@ export function startNewGame(definition: CampaignDefinition = campaignDefinition
   return {
     ...createInitialGameState(),
     status: 'playing',
-    screen: 'route',
+    screen: 'promotion',
     levelRecords: {
       [firstLevel.id]: createLevelRecord(firstLevel.id)
     }
@@ -51,7 +51,7 @@ export function rollDice(
   }
 
   const level = getCurrentLevel(definition, state);
-  const roll = forcedRoll ?? ((state.currentRound + state.currentLevelIndex) % 6) + 1;
+  const roll = forcedRoll ?? Math.floor(Math.random() * 6) + 1;
   const pendingRound = Math.min(level.route.length, state.currentRound + roll);
   const round = level.route[pendingRound - 1];
   const pendingLanes = collectAvailableLanes(round);
@@ -106,6 +106,8 @@ export function continueScene(
   switch (state.screen) {
     case 'cover':
       return startNewGame(definition);
+    case 'promotion':
+      return { ...state, screen: 'route' };
     case 'nodeIntro':
       return state.currentRun?.kind === 'study' ? { ...state, screen: 'study' } : { ...state, screen: 'quiz' };
     case 'study':
@@ -321,7 +323,7 @@ function continueFromLevelResult(
       pendingRound: null,
       pendingLanes: null,
       currentRun: null,
-      screen: 'route',
+      screen: 'promotion',
       levelRecords: {
         ...state.levelRecords,
         [level.id]: createLevelRecord(level.id)
@@ -347,7 +349,7 @@ function continueFromLevelResult(
     pendingRound: null,
     pendingLanes: null,
     currentRun: null,
-    screen: 'route',
+    screen: 'promotion',
     levelRecords: {
       ...state.levelRecords,
       [nextLevel.id]: state.levelRecords[nextLevel.id] ?? createLevelRecord(nextLevel.id)
