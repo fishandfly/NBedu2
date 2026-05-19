@@ -1,189 +1,409 @@
+import { campaignDefinition, buildQuestionsForNode } from '../data/campaign';
+import { pickTeacherEncouragement } from '../data/resultDialogues';
 import type {
-  ChoiceScene,
-  GameDefinition,
-  QuizScene,
-  ResultScene,
-  Scene,
-  StageId
-} from '../domain/types';
+  CampaignDefinition,
+  CampaignState,
+  LevelDefinition,
+  LevelId,
+  LevelRecord,
+  NodeResultRecord,
+  RouteLane,
+  RouteNode
+} from '../domain/campaign';
 
-export interface QuizProgress {
-  sceneId: string;
-  index: number;
-}
+export type { CampaignState } from '../domain/campaign';
 
-export interface QuizResult {
-  correct: number;
-  total: number;
-}
-
-export interface GameState {
-  currentSceneId: string;
-  status: 'idle' | 'playing' | 'ended';
-  currentQuiz: QuizProgress | null;
-  quizResults: Record<string, QuizResult>;
-  choices: Record<string, string>;
-  stageHistory: StageId[];
-  saveVersion: 1;
-}
-
-export function createInitialGameState(definition: GameDefinition): GameState {
+export function createInitialGameState(): CampaignState {
   return {
-    currentSceneId: definition.initialSceneId,
+    screen: 'cover',
     status: 'idle',
-    currentQuiz: null,
-    quizResults: {},
-    choices: {},
-    stageHistory: [],
+    currentLevelIndex: 0,
+    currentRound: 0,
+    lastRoll: null,
+    pendingRound: null,
+    pendingLanes: null,
+    currentRun: null,
+    levelRecords: {},
     saveVersion: 1
   };
 }
 
-export function startNewGame(definition: GameDefinition): GameState {
-  const coverScene = definition.scenes[definition.initialSceneId];
-  if (coverScene.type !== 'cover') {
-    throw new Error(`Initial scene "${definition.initialSceneId}" must be a cover scene.`);
-  }
-
-  const startScene = getScene(definition, coverScene.startSceneId);
-  const stageHistory =
-    'stage' in startScene && startScene.stage !== 'ending' ? [startScene.stage] : [];
+export function startNewGame(definition: CampaignDefinition = campaignDefinition): CampaignState {
+  const firstLevel = definition.levels[0];
 
   return {
-    ...createInitialGameState(definition),
-    currentSceneId: coverScene.startSceneId,
+    ...createInitialGameState(),
     status: 'playing',
-    stageHistory
+    screen: 'route',
+    levelRecords: {
+      [firstLevel.id]: createLevelRecord(firstLevel.id)
+    }
   };
 }
 
-function getScene(definition: GameDefinition, sceneId: string): Scene {
-  const scene = definition.scenes[sceneId];
-  if (!scene) {
-    throw new Error(`Scene "${sceneId}" does not exist in game definition.`);
+export function rollDice(
+  state: CampaignState,
+  definition: CampaignDefinition = campaignDefinition,
+  forcedRoll?: number
+): CampaignState {
+  if (state.screen !== 'route') {
+    return state;
   }
 
-  return scene;
+  const level = getCurrentLevel(definition, state);
+  const roll = forcedRoll ?? ((state.currentRound + state.currentLevelIndex) % 6) + 1;
+  const pendingRound = Math.min(level.route.length, state.currentRound + roll);
+  const round = level.route[pendingRound - 1];
+  const pendingLanes = collectAvailableLanes(round);
+
+  if (pendingLanes.length === 1) {
+    const node = getNodeFromRound(round, pendingLanes[0]);
+    if (node) {
+      return {
+        ...createNodeRunState(
+          {
+            ...state,
+            lastRoll: roll
+          },
+          level,
+          node
+        )
+      };
+    }
+  }
+
+  return {
+    ...state,
+    lastRoll: roll,
+    pendingRound,
+    pendingLanes,
+    screen: pendingLanes.length > 1 ? 'branch' : 'nodeIntro'
+  };
 }
 
-function getQuizScene(definition: GameDefinition, sceneId: string): QuizScene {
-  const scene = getScene(definition, sceneId);
-  if (scene.type !== 'quiz') {
-    throw new Error(`Scene "${sceneId}" must be a quiz scene.`);
+export function chooseLane(
+  state: CampaignState,
+  lane: RouteLane,
+  definition: CampaignDefinition = campaignDefinition
+): CampaignState {
+  if (!state.pendingRound) {
+    return state;
   }
 
-  return scene;
+  const level = getCurrentLevel(definition, state);
+  const node = getNodeFromRound(level.route[state.pendingRound - 1], lane);
+  if (!node) {
+    return state;
+  }
+
+  return createNodeRunState(state, level, node);
 }
 
-function getChoiceScene(definition: GameDefinition, sceneId: string): ChoiceScene {
-  const scene = getScene(definition, sceneId);
-  if (scene.type !== 'choice') {
-    throw new Error(`Scene "${sceneId}" must be a choice scene.`);
+export function continueScene(
+  state: CampaignState,
+  definition: CampaignDefinition = campaignDefinition
+): CampaignState {
+  switch (state.screen) {
+    case 'cover':
+      return startNewGame(definition);
+    case 'nodeIntro':
+      return state.currentRun?.kind === 'study' ? { ...state, screen: 'study' } : { ...state, screen: 'quiz' };
+    case 'study':
+      return { ...state, screen: 'quiz' };
+    case 'nodeResult':
+      return returnFromNodeResult(state);
+    case 'levelResult':
+      return continueFromLevelResult(state, definition);
+    case 'ending':
+      return createInitialGameState();
+    default:
+      return state;
   }
-
-  return scene;
-}
-
-export function continueScene(state: GameState, definition: GameDefinition): GameState {
-  const scene = getScene(definition, state.currentSceneId);
-
-  if (scene.type === 'intro' || scene.type === 'event') {
-    return { ...state, currentSceneId: scene.nextSceneId };
-  }
-
-  if (scene.type === 'result') {
-    const result = state.quizResults[scene.sourceQuizSceneId] ?? { correct: 0, total: 0 };
-    const nextSceneId =
-      result.correct >= scene.passThreshold ? scene.successNextSceneId : scene.failureNextSceneId;
-    const nextScene = getScene(definition, nextSceneId);
-    const nextStageHistory =
-      'stage' in nextScene && nextScene.stage !== 'ending'
-        ? [...state.stageHistory, nextScene.stage]
-        : state.stageHistory;
-
-    return {
-      ...state,
-      currentSceneId: nextSceneId,
-      stageHistory: Array.from(new Set(nextStageHistory))
-    };
-  }
-
-  if (scene.type === 'ending') {
-    return createInitialGameState(definition);
-  }
-
-  return state;
 }
 
 export function submitQuizAnswer(
-  state: GameState,
-  definition: GameDefinition,
-  answerIndex: number | null
-): GameState {
-  const scene = getQuizScene(definition, state.currentSceneId);
-  const progress =
-    state.currentQuiz?.sceneId === scene.id ? state.currentQuiz : { sceneId: scene.id, index: 0 };
-  const questionId = scene.questionIds[progress.index];
-  const question = definition.questions[questionId];
-  const previous = state.quizResults[scene.id] ?? { correct: 0, total: 0 };
-  const correct = answerIndex === question.correctIndex ? previous.correct + 1 : previous.correct;
-  const total = previous.total + 1;
-  const nextIndex = progress.index + 1;
+  state: CampaignState,
+  answerIndex: number | null,
+  definition: CampaignDefinition = campaignDefinition
+): CampaignState {
+  if (state.screen !== 'quiz' || !state.currentRun) {
+    return state;
+  }
 
-  if (nextIndex < scene.questionIds.length) {
+  const run = state.currentRun;
+  const currentQuestion = run.questions[run.questionIndex];
+  const nextAnswers = [
+    ...run.answers,
+    {
+      questionId: currentQuestion.id,
+      selectedIndex: answerIndex,
+      isCorrect: answerIndex === currentQuestion.correctIndex
+    }
+  ];
+  const nextCorrect = nextAnswers.filter((answer) => answer.isCorrect).length;
+  const nextIndex = run.questionIndex + 1;
+
+  if (nextIndex < run.questions.length) {
     return {
       ...state,
-      currentQuiz: { sceneId: scene.id, index: nextIndex },
-      quizResults: {
-        ...state.quizResults,
-        [scene.id]: { correct, total }
+      currentRun: {
+        ...run,
+        questionIndex: nextIndex,
+        answers: nextAnswers,
+        correctCount: nextCorrect
       }
     };
   }
 
-  return {
-    ...state,
-    currentSceneId: scene.nextSceneId,
-    currentQuiz: null,
-    quizResults: {
-      ...state.quizResults,
-      [scene.id]: { correct, total }
-    }
-  };
+  return finalizeNodeRun(
+    {
+      ...state,
+      currentRun: {
+        ...run,
+        questionIndex: nextIndex - 1,
+        answers: nextAnswers,
+        correctCount: nextCorrect
+      }
+    },
+    definition
+  );
 }
 
-export function applyChoice(
-  state: GameState,
-  definition: GameDefinition,
-  optionId: string
-): GameState {
-  const scene = getChoiceScene(definition, state.currentSceneId);
-  const option = scene.options.find((entry) => entry.id === optionId);
-
-  if (!option) {
-    return state;
-  }
-
-  return {
-    ...state,
-    currentSceneId: option.nextSceneId,
-    choices: {
-      ...state.choices,
-      [scene.id]: option.id
-    }
-  };
+export function getCurrentLevel(definition: CampaignDefinition, state: CampaignState) {
+  return definition.levels[state.currentLevelIndex];
 }
 
-export function getCurrentQuestion(state: GameState, definition: GameDefinition) {
-  const scene = getScene(definition, state.currentSceneId);
-  if (scene.type !== 'quiz') {
+export function getCurrentQuestion(state: CampaignState) {
+  if (!state.currentRun) {
     return null;
   }
 
-  const index = state.currentQuiz?.sceneId === scene.id ? state.currentQuiz.index : 0;
-  return definition.questions[scene.questionIds[index]];
+  return state.currentRun.questions[state.currentRun.questionIndex] ?? null;
 }
 
-export function getResultForScene(state: GameState, scene: ResultScene) {
-  return state.quizResults[scene.sourceQuizSceneId] ?? { correct: 0, total: 0 };
+export function getCurrentLevelRecord(state: CampaignState, levelId: LevelId) {
+  return state.levelRecords[levelId] ?? createLevelRecord(levelId);
+}
+
+function createNodeRunState(
+  state: CampaignState,
+  level: LevelDefinition,
+  node: RouteNode
+): CampaignState {
+  return {
+    ...state,
+    screen: 'nodeIntro',
+    currentRound: node.round,
+    pendingRound: null,
+    pendingLanes: null,
+    currentRun: {
+      levelId: level.id,
+      round: node.round,
+      lane: node.lane,
+      nodeId: node.id,
+      kind: node.kind,
+      subject: node.subject,
+      title: node.title,
+      teacherIntro: node.teacherIntro,
+      studentReply: node.studentReply,
+      lessonTitle: node.lessonTitle,
+      lessonBody: node.lessonBody,
+      rewardLine: node.rewardLine,
+      questions: buildQuestionsForNode(node, level.optionCount),
+      questionIndex: 0,
+      answers: [],
+      correctCount: 0
+    }
+  };
+}
+
+function finalizeNodeRun(
+  state: CampaignState,
+  definition: CampaignDefinition
+): CampaignState {
+  const run = state.currentRun;
+  if (!run) {
+    return state;
+  }
+
+  const level = getCurrentLevel(definition, state);
+  const total = run.questions.length;
+  const passed = run.correctCount / total >= (run.kind === 'boss' ? level.bossPassRate : 0.6);
+  const excellent = run.correctCount / total >= 0.85;
+  const record = getCurrentLevelRecord(state, run.levelId);
+  const grade = getGrade(run.correctCount, total);
+  const result: NodeResultRecord = {
+    nodeId: run.nodeId,
+    round: run.round,
+    lane: run.lane,
+    kind: run.kind,
+    subject: run.subject,
+    title: run.title,
+    correct: run.correctCount,
+    total,
+    passed,
+    excellent,
+    grade,
+    encouragement: pickTeacherEncouragement({
+      subject: run.subject,
+      grade,
+      passed,
+      excellent,
+      kind: run.kind,
+      seed: run.nodeId
+    })
+  };
+
+  const nextRecord: LevelRecord = {
+    ...record,
+    nodeResults: {
+      ...record.nodeResults,
+      [result.nodeId]: result
+    },
+    visitedNodeOrder: record.visitedNodeOrder.includes(result.nodeId)
+      ? record.visitedNodeOrder
+      : [...record.visitedNodeOrder, result.nodeId],
+    totalCorrect: record.totalCorrect + result.correct,
+    totalQuestions: record.totalQuestions + result.total,
+    clearedNodes: record.clearedNodes + 1,
+    bossPassed: run.kind === 'boss' ? passed : record.bossPassed,
+    promotionGranted:
+      run.kind === 'boss' ? passed && record.totalCorrect + result.correct >= Math.ceil((record.totalQuestions + result.total) * level.routePassRate) : record.promotionGranted
+  };
+
+  return {
+    ...state,
+    currentRun: {
+      ...run
+    },
+    levelRecords: {
+      ...state.levelRecords,
+      [run.levelId]: nextRecord
+    },
+    screen: 'nodeResult'
+  };
+}
+
+function returnFromNodeResult(
+  state: CampaignState
+): CampaignState {
+  const run = state.currentRun;
+  if (!run) {
+    return state;
+  }
+
+  if (run.kind === 'boss') {
+    return {
+      ...state,
+      screen: 'levelResult'
+    };
+  }
+
+  return {
+    ...state,
+    currentRun: null,
+    screen: 'route'
+  };
+}
+
+function continueFromLevelResult(
+  state: CampaignState,
+  definition: CampaignDefinition
+): CampaignState {
+  const level = getCurrentLevel(definition, state);
+  const record = getCurrentLevelRecord(state, level.id);
+
+  if (!record.promotionGranted) {
+    return {
+      ...state,
+      currentRound: 0,
+      lastRoll: null,
+      pendingRound: null,
+      pendingLanes: null,
+      currentRun: null,
+      screen: 'route',
+      levelRecords: {
+        ...state.levelRecords,
+        [level.id]: createLevelRecord(level.id)
+      }
+    };
+  }
+
+  const nextLevel = definition.levels[state.currentLevelIndex + 1];
+  if (!nextLevel) {
+    return {
+      ...state,
+      screen: 'ending',
+      status: 'ended',
+      currentRun: null
+    };
+  }
+
+  return {
+    ...state,
+    currentLevelIndex: state.currentLevelIndex + 1,
+    currentRound: 0,
+    lastRoll: null,
+    pendingRound: null,
+    pendingLanes: null,
+    currentRun: null,
+    screen: 'route',
+    levelRecords: {
+      ...state.levelRecords,
+      [nextLevel.id]: state.levelRecords[nextLevel.id] ?? createLevelRecord(nextLevel.id)
+    }
+  };
+}
+
+function createLevelRecord(levelId: LevelId): LevelRecord {
+  return {
+    levelId,
+    nodeResults: {},
+    visitedNodeOrder: [],
+    totalCorrect: 0,
+    totalQuestions: 0,
+    clearedNodes: 0,
+    promotionGranted: null,
+    bossPassed: null
+  };
+}
+
+function collectAvailableLanes(round: LevelDefinition['route'][number]) {
+  const lanes: RouteLane[] = [];
+  if (round.upper) {
+    lanes.push('upper');
+  }
+  if (round.junction) {
+    lanes.push('junction');
+  }
+  if (round.lower) {
+    lanes.push('lower');
+  }
+  return lanes;
+}
+
+function getNodeFromRound(round: RouteRoundLike, lane: RouteLane) {
+  if (lane === 'upper') {
+    return round.upper ?? null;
+  }
+  if (lane === 'lower') {
+    return round.lower ?? null;
+  }
+  return round.junction ?? null;
+}
+
+type RouteRoundLike = LevelDefinition['route'][number];
+
+function getGrade(correct: number, total: number): 'A' | 'B' | 'C' | 'D' {
+  const rate = total === 0 ? 0 : correct / total;
+  if (rate >= 0.9) {
+    return 'A';
+  }
+  if (rate >= 0.75) {
+    return 'B';
+  }
+  if (rate >= 0.6) {
+    return 'C';
+  }
+  return 'D';
 }

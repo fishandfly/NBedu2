@@ -1,116 +1,92 @@
 import { expect, test } from 'vitest';
-import { gameDefinition } from '../data/game';
+import { campaignDefinition } from '../data/campaign';
+import type { RouteLane } from '../domain/campaign';
 import {
-  applyChoice,
+  chooseLane,
   continueScene,
   createInitialGameState,
+  getCurrentQuestion,
+  rollDice,
   startNewGame,
   submitQuizAnswer
 } from './gameEngine';
-import { clearGameState, loadGameState, saveGameState } from './storage';
 
-test('starts a new game at the primary intro scene', () => {
-  const state = startNewGame(gameDefinition);
-  expect(state.currentSceneId).toBe('primary-intro');
+test('starts a new game at the primary route screen', () => {
+  const state = startNewGame(campaignDefinition);
+
+  expect(state.screen).toBe('route');
   expect(state.status).toBe('playing');
-  expect(state.stageHistory).toEqual(['primary']);
+  expect(state.currentLevelIndex).toBe(0);
 });
 
-test('finishes the primary quiz and moves to the primary result scene', () => {
-  const started = startNewGame(gameDefinition);
-  const quizState = continueScene(started, gameDefinition);
-  const answered = submitQuizAnswer(quizState, gameDefinition, 1);
+test('rolling dice can land on a branch and choose a lane', () => {
+  const started = startNewGame(campaignDefinition);
+  const rolled = rollDice(started, campaignDefinition, 1);
 
-  expect(answered.currentSceneId).toBe('primary-result');
-  expect(answered.quizResults['primary-quiz']).toEqual({ correct: 1, total: 1 });
+  expect(['branch', 'nodeIntro']).toContain(rolled.screen);
+
+  if (rolled.screen === 'branch') {
+    const chosen = chooseLane(rolled, 'upper', campaignDefinition);
+    expect(chosen.screen).toBe('nodeIntro');
+    expect(chosen.currentRun?.lane).toBe('upper');
+  }
 });
 
-test('records a branch selection and routes to the selected next scene', () => {
-  const state = {
-    ...createInitialGameState(gameDefinition),
-    currentSceneId: 'senior-choice',
-    status: 'playing' as const
+test('branch choice opens the selected node directly after rolling', () => {
+  const started = startNewGame(campaignDefinition);
+  const rolled = rollDice(started, campaignDefinition, 5);
+
+  expect(rolled.screen).toBe('branch');
+
+  const chosen = chooseLane(rolled, 'junction', campaignDefinition);
+  expect(chosen.screen).toBe('nodeIntro');
+  expect(chosen.currentRun?.lane).toBe('junction');
+});
+
+test('study node goes from intro to study to quiz', () => {
+  const started = startNewGame(campaignDefinition);
+  const branchState = {
+    ...started,
+    screen: 'branch' as const,
+    pendingRound: 5,
+    pendingLanes: ['junction'] as RouteLane[]
   };
-  const next = applyChoice(state, gameDefinition, 'science');
+  const chosen = chooseLane(branchState, 'junction', campaignDefinition);
+  const study = continueScene(chosen, campaignDefinition);
+  const quiz = continueScene(study, campaignDefinition);
 
-  expect(next.currentSceneId).toBe('senior-intro');
-  expect(next.choices['senior-choice']).toBe('science');
+  expect(chosen.currentRun?.kind).toBe('study');
+  expect(study.screen).toBe('study');
+  expect(quiz.screen).toBe('quiz');
 });
 
-test('persists and restores saved state', () => {
-  const state = startNewGame(gameDefinition);
-  saveGameState(state);
+test('submitting a whole node quiz records node result and returns to node result screen', () => {
+  let state = startNewGame(campaignDefinition);
+  state = rollDice(state, campaignDefinition, 1);
+  if (state.screen === 'branch') {
+    state = chooseLane(state, 'upper', campaignDefinition);
+  }
+  state = continueScene(state, campaignDefinition);
+  if (state.screen === 'study') {
+    state = continueScene(state, campaignDefinition);
+  }
 
-  expect(loadGameState()).toEqual(state);
+  const total = state.currentRun?.questions.length ?? 0;
+  for (let index = 0; index < total; index += 1) {
+    const question = getCurrentQuestion(state);
+    state = submitQuizAnswer(state, question?.correctIndex ?? 0, campaignDefinition);
+  }
+
+  expect(state.screen).toBe('nodeResult');
+  expect(state.currentRun).not.toBeNull();
+  expect(
+    state.levelRecords[state.currentRun!.levelId]?.nodeResults[state.currentRun!.nodeId]?.excellent
+  ).toBe(true);
 });
 
-test('returns null when saved state contains invalid json', () => {
-  localStorage.setItem('minguo-education-committee-save', '{bad json');
+test('createInitialGameState returns an idle cover state', () => {
+  const state = createInitialGameState();
 
-  expect(loadGameState()).toBeNull();
-});
-
-test('returns null when saved state has invalid version or shape', () => {
-  localStorage.setItem(
-    'minguo-education-committee-save',
-    JSON.stringify({
-      currentSceneId: 'primary-intro',
-      status: 'playing',
-      currentQuiz: null,
-      quizResults: {},
-      choices: {},
-      stageHistory: [],
-      saveVersion: 2
-    })
-  );
-  expect(loadGameState()).toBeNull();
-
-  localStorage.setItem(
-    'minguo-education-committee-save',
-    JSON.stringify({
-      currentSceneId: 'primary-intro',
-      status: 'playing',
-      currentQuiz: null,
-      quizResults: 'bad-shape',
-      choices: {},
-      stageHistory: [],
-      saveVersion: 1
-    })
-  );
-  expect(loadGameState()).toBeNull();
-});
-
-test('submits answers using the current quiz scene when saved quiz progress is stale', () => {
-  const state = {
-    ...createInitialGameState(gameDefinition),
-    currentSceneId: 'primary-quiz',
-    status: 'playing' as const,
-    currentQuiz: { sceneId: 'junior-quiz', index: 99 }
-  };
-
-  const answered = submitQuizAnswer(state, gameDefinition, 1);
-
-  expect(answered.currentSceneId).toBe('primary-result');
-  expect(answered.currentQuiz).toBeNull();
-  expect(answered.quizResults['primary-quiz']).toEqual({ correct: 1, total: 1 });
-});
-
-test('throws a clear error when submitting an answer outside a quiz scene', () => {
-  const state = {
-    ...createInitialGameState(gameDefinition),
-    currentSceneId: 'primary-intro',
-    status: 'playing' as const
-  };
-
-  expect(() => submitQuizAnswer(state, gameDefinition, 1)).toThrow(
-    'Scene "primary-intro" must be a quiz scene.'
-  );
-});
-
-test('clearGameState removes the saved state', () => {
-  const state = startNewGame(gameDefinition);
-  saveGameState(state);
-  clearGameState();
-
-  expect(loadGameState()).toBeNull();
+  expect(state.screen).toBe('cover');
+  expect(state.status).toBe('idle');
 });

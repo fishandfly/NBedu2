@@ -1,23 +1,25 @@
 import { expect, test } from 'vitest';
-import { gameDefinition } from '../data/game';
+import { campaignDefinition } from '../data/campaign';
 
-test('defines the full stage order from primary school to ending', () => {
-  expect(gameDefinition.stageOrder).toEqual([
-    'primary',
-    'junior',
-    'senior',
-    'college',
-    'work',
-    'ending'
+test('defines seven upgrade levels from primary school to postdoc', () => {
+  expect(campaignDefinition.levels.map((level) => level.label)).toEqual([
+    '小学',
+    '初中',
+    '高中',
+    '大学',
+    '研究生',
+    '博士',
+    '博士后'
   ]);
-  expect(gameDefinition.initialSceneId).toBe('cover');
-  expect(gameDefinition.stages.primary.entrySceneId).toBe('primary-intro');
-  expect(gameDefinition.stages.senior.entrySceneId).toBe('senior-choice');
-  expect(gameDefinition.scenes['ending-final'].type).toBe('ending');
 });
 
-test('provides questions with 2, 3 and 4 options for mobile answer layouts', () => {
-  expect(gameDefinition.questions['primary-q1'].options).toHaveLength(2);
-  expect(gameDefinition.questions['junior-q1'].options).toHaveLength(3);
-  expect(gameDefinition.questions['senior-q1'].options).toHaveLength(4);
+test('provides a 30-node route for each level', () => {
+  expect(campaignDefinition.levels.every((level) => Array.isArray(level.route))).toBe(true);
+  expect(campaignDefinition.levels.every((level) => level.route.length === 30)).toBe(true);
+});
+
+test('uses 2 choices for primary, 3 for junior and 4 for senior+', () => {
+  expect(campaignDefinition.levels[0].optionCount).toBe(2);
+  expect(campaignDefinition.levels[1].optionCount).toBe(3);
+  expect(campaignDefinition.levels.slice(2).every((level) => level.optionCount === 4)).toBe(true);
 });

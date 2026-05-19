@@ -2,14 +2,35 @@ export type StageId = 'primary' | 'junior' | 'senior' | 'college' | 'work' | 'en
 
 export type SceneType = 'cover' | 'intro' | 'quiz' | 'event' | 'result' | 'choice' | 'ending';
 
+export type ChoiceOptionIcon =
+  | 'book'
+  | 'flask'
+  | 'note'
+  | 'exam'
+  | 'heart'
+  | 'job'
+  | 'letter'
+  | 'arts'
+  | 'science'
+  | 'upgrade';
+
 export interface Question {
   id: string;
   stage: StageId;
+  subject?: string;
   question: string;
   options: string[];
   correctIndex: number;
   source: 'placeholder' | 'video' | 'web';
   isOriginalRecovered: boolean;
+}
+
+export interface QuizAnswerRecord {
+  questionId: string;
+  subject?: string;
+  selectedIndex: number | null;
+  correctIndex: number;
+  isCorrect: boolean;
 }
 
 export interface CoverScene {
@@ -48,9 +69,12 @@ export interface ResultScene {
   heading: string;
   sourceQuizSceneId: string;
   passThreshold: number;
+  excellentThreshold?: number;
+  subjects?: string[];
   passBody: string[];
   failBody: string[];
   successNextSceneId: string;
+  excellentNextSceneId?: string;
   failureNextSceneId: string;
 }
 
@@ -60,10 +84,14 @@ export interface ChoiceScene {
   stage: StageId;
   heading: string;
   body: string[];
+  layout?: 'cards' | 'board';
+  boardTitle?: string;
+  featuredOptionId?: string;
   options: Array<{
     id: string;
     label: string;
     description: string;
+    icon?: ChoiceOptionIcon;
     nextSceneId: string;
   }>;
 }

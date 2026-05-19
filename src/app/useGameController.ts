@@ -1,25 +1,25 @@
 import { useState } from 'react';
-import { gameDefinition } from '../data/game';
+import { campaignDefinition } from '../data/campaign';
 import {
-  applyChoice,
+  chooseLane,
   continueScene,
   createInitialGameState,
+  getCurrentLevel,
+  getCurrentLevelRecord,
   getCurrentQuestion,
+  rollDice,
   startNewGame,
   submitQuizAnswer
 } from '../lib/gameEngine';
 import { clearGameState, loadGameState, saveGameState } from '../lib/storage';
 
 export function useGameController() {
-  const [state, setState] = useState(() => createInitialGameState(gameDefinition));
+  const [state, setState] = useState(() => createInitialGameState());
   const [canContinue, setCanContinue] = useState(() => loadGameState() !== null);
 
-  const scene =
-    gameDefinition.scenes[state.currentSceneId] ?? gameDefinition.scenes[gameDefinition.initialSceneId];
-  const currentQuestion =
-    scene.type === 'quiz' && scene.id === state.currentSceneId
-      ? getCurrentQuestion(state, gameDefinition)
-      : null;
+  const level = getCurrentLevel(campaignDefinition, state);
+  const currentQuestion = getCurrentQuestion(state);
+  const levelRecord = getCurrentLevelRecord(state, level.id);
 
   const update = (nextState: typeof state) => {
     setState(nextState);
@@ -34,26 +34,26 @@ export function useGameController() {
     setCanContinue(true);
   };
 
-  const resume = () => {
-    const saved = loadGameState();
-    if (!saved) {
-      setCanContinue(false);
-      return;
-    }
-
-    setState(saved);
-    setCanContinue(true);
-  };
-
   return {
     state,
-    scene,
+    level,
+    levelRecord,
     currentQuestion,
     canContinue,
-    start: () => update(startNewGame(gameDefinition)),
-    resume,
-    continueScene: () => update(continueScene(state, gameDefinition)),
-    answer: (answerIndex: number | null) => update(submitQuizAnswer(state, gameDefinition, answerIndex)),
-    choose: (optionId: string) => update(applyChoice(state, gameDefinition, optionId))
+    start: () => update(startNewGame(campaignDefinition)),
+    resume: () => {
+      const saved = loadGameState();
+      if (!saved) {
+        setCanContinue(false);
+        return;
+      }
+
+      setState(saved);
+      setCanContinue(true);
+    },
+    continueScene: () => update(continueScene(state, campaignDefinition)),
+    rollDice: () => update(rollDice(state, campaignDefinition)),
+    chooseLane: (lane: 'upper' | 'lower' | 'junction') => update(chooseLane(state, lane, campaignDefinition)),
+    answer: (answerIndex: number | null) => update(submitQuizAnswer(state, answerIndex, campaignDefinition))
   };
 }
